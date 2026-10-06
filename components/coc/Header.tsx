@@ -4,17 +4,16 @@ import { useEffect, useState } from "react";
 import { Menu, X, MessageCircle } from "lucide-react";
 import { whatsappLink, defaultWhatsappMessage } from "@/lib/site";
 import BrandImage from "@/components/coc/BrandImage";
+import TrackedCtaLink from "@/components/coc/TrackedCtaLink";
 
 const NAV = [
   { href: "#problem", label: "הבעיה" },
   { href: "#how", label: "איך זה עובד" },
   { href: "#gallery", label: "גלריה" },
-  { href: "#benefits", label: "יתרונות" },
-  { href: "#audience", label: "למי מתאים" },
   { href: "#contact", label: "צור קשר" },
 ];
 
-function Logo() {
+function Logo({ light }: { light: boolean }) {
   return (
     <a href="#top" className="flex items-center gap-2.5">
       <BrandImage
@@ -31,18 +30,29 @@ function Logo() {
         }
       />
       <span className="leading-none">
-        <span className="block font-display text-base font-extrabold text-white">
+        <span
+          className={`block font-display text-base font-extrabold transition-colors ${
+            light ? "text-white" : "text-slate-900"
+          }`}
+        >
           Cash On Cloud
         </span>
-        <span className="block text-[11px] text-white/45">by China Israel Group</span>
+        <span
+          className={`block text-[11px] transition-colors ${
+            light ? "text-white/50" : "text-slate-500"
+          }`}
+        >
+          by China Israel Group
+        </span>
       </span>
     </a>
   );
 }
 
-export default function Header() {
+export default function Header({ sourceSlug }: { sourceSlug: string }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const light = !scrolled;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -55,12 +65,12 @@ export default function Header() {
     <header
       className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
         scrolled
-          ? "border-b border-white/8 bg-ink-950/80 backdrop-blur-md"
+          ? "border-b border-slate-200 bg-white/90 backdrop-blur-md"
           : "bg-transparent"
       }`}
     >
       <div className="container-page flex h-16 items-center justify-between">
-        <Logo />
+        <Logo light={light} />
 
         {/* ניווט דסקטופ */}
         <nav className="hidden items-center gap-1 md:flex">
@@ -68,7 +78,11 @@ export default function Header() {
             <a
               key={item.href}
               href={item.href}
-              className="rounded-lg px-3 py-2 text-sm text-white/70 transition-colors hover:bg-white/5 hover:text-white"
+              className={`rounded-lg px-3 py-2 text-sm transition-colors ${
+                light
+                  ? "text-white/75 hover:bg-white/10 hover:text-white"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              }`}
             >
               {item.label}
             </a>
@@ -76,15 +90,18 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <a
+          <TrackedCtaLink
+            ctaType="whatsapp"
+            location="header"
+            sourceSlug={sourceSlug}
             href={whatsappLink(defaultWhatsappMessage)}
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden items-center gap-2 rounded-xl bg-money px-4 py-2.5 text-sm font-bold text-ink-950 transition-all hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-money focus-visible:ring-offset-2 focus-visible:ring-offset-ink-900 sm:inline-flex"
+            className="hidden items-center gap-2 rounded-xl bg-brand-cyan px-4 py-2.5 text-sm font-bold text-white transition-all hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-white sm:inline-flex"
           >
             <MessageCircle className="h-4 w-4" />
-            דברו איתנו
-          </a>
+            קבלו הדגמה אישית
+          </TrackedCtaLink>
 
           {/* כפתור תפריט מובייל */}
           <button
@@ -92,7 +109,11 @@ export default function Header() {
             onClick={() => setOpen((v) => !v)}
             aria-label={open ? "סגירת תפריט" : "פתיחת תפריט"}
             aria-expanded={open}
-            className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 text-white md:hidden"
+            className={`grid h-11 w-11 cursor-pointer place-items-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan md:hidden ${
+              light
+                ? "border-white/25 text-white hover:bg-white/10"
+                : "border-slate-200 text-slate-700 hover:bg-slate-100"
+            }`}
           >
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -101,28 +122,31 @@ export default function Header() {
 
       {/* תפריט מובייל */}
       {open && (
-        <nav className="border-t border-white/8 bg-ink-950/95 backdrop-blur-md md:hidden">
+        <nav className="border-t border-slate-200 bg-white/95 backdrop-blur-md md:hidden">
           <div className="container-page flex flex-col py-3">
             {NAV.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-3 text-base text-white/80 transition-colors hover:bg-white/5"
+                className="rounded-lg px-3 py-3 text-base text-slate-700 transition-colors hover:bg-slate-100"
               >
                 {item.label}
               </a>
             ))}
-            <a
+            <TrackedCtaLink
+              ctaType="whatsapp"
+              location="header_mobile"
+              sourceSlug={sourceSlug}
               href={whatsappLink(defaultWhatsappMessage)}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setOpen(false)}
-              className="mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-money px-4 py-3 text-base font-bold text-ink-950"
+              className="mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-brand-cyan px-4 py-3 text-base font-bold text-white"
             >
               <MessageCircle className="h-5 w-5" />
-              דברו איתנו בוואטסאפ
-            </a>
+              קבלו הדגמה בוואטסאפ
+            </TrackedCtaLink>
           </div>
         </nav>
       )}

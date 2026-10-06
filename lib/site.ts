@@ -9,12 +9,13 @@ export const contact = {
   companyName: "China Israel Group",
   product: "Cash On Cloud",
 
-  // TODO: החליפו במספרים האמיתיים שלכם 👇
-  phoneDisplay: "03-000-0000",
-  phoneDial: "+97230000000",
-  whatsapp: "972500000000",
+  phoneDisplay: "058-555-3395",
+  phoneDial: "+972585553395",
+  whatsapp: "972537000977",
 
-  email: "TAL@chinaisrael.com",
+  email: "sales@chinaisrael.com",
+
+  address: "החיל 49, רעננה, ישראל",
 };
 
 /** בונה קישור wa.me עם הודעה מוכנה מראש */

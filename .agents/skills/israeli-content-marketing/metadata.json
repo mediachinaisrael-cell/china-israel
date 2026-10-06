@@ -1,0 +1,31 @@
+{
+  "author": "skills-il",
+  "version": "1.2.0",
+  "category": "marketing-growth",
+  "tags": {
+    "en": [
+      "content-marketing",
+      "blog",
+      "seo",
+      "public-relations",
+      "b2b",
+      "marketing-content"
+    ]
+  },
+  "display_name": {
+    "en": "Israeli Content Marketing"
+  },
+  "display_description": {
+    "en": "Plan and execute content marketing strategies for the Israeli market including Hebrew SEO content, Hebrew AEO for AI search, tech media outreach to Geektime and Calcalist, and B2B content. Use when user asks about Israeli content strategy, Hebrew blog posts, Israeli tech PR, or Hebrew B2B content. Covers Israeli tech media landscape, Hebrew content SEO, Hebrew keyword research, and bilingual content strategies. Do NOT use for paid ad campaigns, social-media community management, or technical SEO audits."
+  },
+  "supported_agents": [
+    "claude-code",
+    "cursor",
+    "github-copilot",
+    "windsurf",
+    "opencode",
+    "codex",
+    "antigravity",
+    "gemini-cli"
+  ]
+}

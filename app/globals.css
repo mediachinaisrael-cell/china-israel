@@ -15,6 +15,12 @@ html {
   scroll-behavior: smooth;
 }
 
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
 body {
   font-family: var(--font-assistant), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -49,6 +55,17 @@ body {
     background-color: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.12);
     color: rgba(255, 255, 255, 0.7);
+  }
+
+  /* גרסאות בהירות — לדפים על רקע לבן/בהיר (למשל app/lp/cash-on-cloud) */
+  .eyebrow-light {
+    @apply inline-flex items-center gap-2 rounded-full border border-slate-200
+           bg-slate-50 px-3.5 py-1.5 text-xs font-medium uppercase tracking-wide
+           text-slate-600;
+  }
+
+  .card-light {
+    @apply rounded-3xl border border-black/5 bg-white shadow-premium;
   }
 }
 

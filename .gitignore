@@ -26,3 +26,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.claude/scheduled_tasks.lock
+*.ipynb
+.vercel
+.env*
+!.env.example
+
+__pycache__/

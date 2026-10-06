@@ -1,21 +1,36 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Send, Loader2 } from "lucide-react";
-import { contact, whatsappLink } from "@/lib/site";
+import { Send, Loader2, CheckCircle2, AlertCircle, Check } from "lucide-react";
+import { contact } from "@/lib/site";
+import { captureLeadSource } from "@/lib/crm/utm";
+import { trackPixelEvent, newEventId, readCookie } from "@/lib/crm/pixel";
 
 type Errors = { name?: string; phone?: string };
 
-const inputBase =
-  "h-12 w-full rounded-xl border bg-white/[0.04] px-4 text-base text-white placeholder-white/35 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-ink-800";
+type LeadFormProps = {
+  /** ה-slug של דף הנחיתה, כפי שמופיע ב-lib/landing-pages.ts — משמש לייחוס הליד ב-CRM */
+  sourceSlug: string;
+};
 
-export default function LeadForm() {
+const inputBase =
+  "h-12 w-full rounded-xl border bg-white px-4 text-base text-slate-900 placeholder-slate-400 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-white";
+
+const REASSURANCES = [
+  "נחזור אליכם בתוך יום עסקים אחד",
+  "הדגמה מותאמת אישית לעסק שלכם",
+  "ללא עלות וללא התחייבות",
+];
+
+export default function LeadForm({ sourceSlug }: LeadFormProps) {
   const [name, setName] = useState("");
   const [business, setBusiness] = useState("");
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState(false);
 
   const nameRef = useRef<HTMLInputElement | null>(null);
   const phoneRef = useRef<HTMLInputElement | null>(null);
@@ -27,7 +42,7 @@ export default function LeadForm() {
     return next;
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const next = validate();
     setErrors(next);
@@ -38,23 +53,62 @@ export default function LeadForm() {
     }
 
     setSending(true);
-    const message =
-      `היי, אשמח להדגמה של ${contact.product} 🙂\n` +
-      `שם: ${name}\n` +
-      (business ? `עסק/רשת: ${business}\n` : "") +
-      `טלפון: ${phone}` +
-      (note ? `\nהערה: ${note}` : "");
+    setSubmitFailed(false);
 
-    // פתיחת וואטסאפ עם הפרטים מוכנים מראש
-    window.open(whatsappLink(message), "_blank", "noopener,noreferrer");
-    setTimeout(() => setSending(false), 1200);
+    const source = captureLeadSource(sourceSlug);
+    const eventId = newEventId();
+    try {
+      const res = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: name,
+          phone,
+          businessName: business || undefined,
+          initialMessage: note || undefined,
+          eventId,
+          fbp: readCookie("_fbp"),
+          fbc: readCookie("_fbc"),
+          ...source,
+        }),
+      });
+      if (!res.ok) throw new Error("request failed");
+      setSubmitted(true);
+      trackPixelEvent("Lead", eventId);
+    } catch (err) {
+      console.error("[LeadForm] failed to submit lead:", err);
+      setSubmitFailed(true);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (submitted) {
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-money/30 bg-money/10 p-8 text-center">
+        <CheckCircle2 className="h-10 w-10 text-emerald-600" />
+        <h3 className="font-display text-lg font-bold text-slate-900">הפרטים נשלחו בהצלחה!</h3>
+        <p className="text-sm text-slate-600">
+          קיבלנו את הפרטים שלכם ונחזור אליכם בהקדם האפשרי.
+        </p>
+      </div>
+    );
   }
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <ul className="mb-2 space-y-1.5">
+        {REASSURANCES.map((r) => (
+          <li key={r} className="flex items-center gap-2 text-sm text-slate-600">
+            <Check className="h-4 w-4 shrink-0 text-brand-cyan" />
+            {r}
+          </li>
+        ))}
+      </ul>
+
       <div>
-        <label htmlFor="lead-name" className="mb-1.5 block text-sm font-medium text-white/80">
-          שם מלא <span className="text-brand-cyan-bright">*</span>
+        <label htmlFor="lead-name" className="mb-1.5 block text-sm font-medium text-slate-700">
+          שם מלא <span className="text-brand-cyan">*</span>
         </label>
         <input
           id="lead-name"
@@ -67,17 +121,17 @@ export default function LeadForm() {
           aria-invalid={!!errors.name}
           aria-describedby={errors.name ? "lead-name-err" : undefined}
           placeholder="ישראל ישראלי"
-          className={`${inputBase} ${errors.name ? "border-red-400/70" : "border-white/12"}`}
+          className={`${inputBase} ${errors.name ? "border-red-400" : "border-slate-300"}`}
         />
         {errors.name && (
-          <p id="lead-name-err" role="alert" className="mt-1.5 text-sm text-red-300">
+          <p id="lead-name-err" role="alert" className="mt-1.5 text-sm text-red-600">
             {errors.name}
           </p>
         )}
       </div>
 
       <div>
-        <label htmlFor="lead-business" className="mb-1.5 block text-sm font-medium text-white/80">
+        <label htmlFor="lead-business" className="mb-1.5 block text-sm font-medium text-slate-700">
           שם העסק / הרשת
         </label>
         <input
@@ -87,13 +141,13 @@ export default function LeadForm() {
           value={business}
           onChange={(e) => setBusiness(e.target.value)}
           placeholder="לדוגמה: רשת סופרמרקטים"
-          className={`${inputBase} border-white/12`}
+          className={`${inputBase} border-slate-300`}
         />
       </div>
 
       <div>
-        <label htmlFor="lead-phone" className="mb-1.5 block text-sm font-medium text-white/80">
-          טלפון <span className="text-brand-cyan-bright">*</span>
+        <label htmlFor="lead-phone" className="mb-1.5 block text-sm font-medium text-slate-700">
+          טלפון <span className="text-brand-cyan">*</span>
         </label>
         <input
           id="lead-phone"
@@ -107,17 +161,17 @@ export default function LeadForm() {
           aria-invalid={!!errors.phone}
           aria-describedby={errors.phone ? "lead-phone-err" : undefined}
           placeholder="050-000-0000"
-          className={`${inputBase} ${errors.phone ? "border-red-400/70" : "border-white/12"}`}
+          className={`${inputBase} ${errors.phone ? "border-red-400" : "border-slate-300"}`}
         />
         {errors.phone && (
-          <p id="lead-phone-err" role="alert" className="mt-1.5 text-sm text-red-300">
+          <p id="lead-phone-err" role="alert" className="mt-1.5 text-sm text-red-600">
             {errors.phone}
           </p>
         )}
       </div>
 
       <div>
-        <label htmlFor="lead-note" className="mb-1.5 block text-sm font-medium text-white/80">
+        <label htmlFor="lead-note" className="mb-1.5 block text-sm font-medium text-slate-700">
           הערה (לא חובה)
         </label>
         <textarea
@@ -126,28 +180,35 @@ export default function LeadForm() {
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="כמה סניפים? מתי נוח לחזור אליכם?"
-          className="w-full rounded-xl border border-white/12 bg-white/[0.04] p-4 text-base text-white placeholder-white/35 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-ink-800"
+          className="w-full rounded-xl border border-slate-300 bg-white p-4 text-base text-slate-900 placeholder-slate-400 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-white"
         />
       </div>
+
+      {submitFailed && (
+        <p role="alert" className="flex items-center gap-2 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          משהו השתבש בשליחה. נסו שוב, או התקשרו אלינו ל-{contact.phoneDisplay}.
+        </p>
+      )}
 
       <button
         type="submit"
         disabled={sending}
-        className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-money text-base font-bold text-ink-950 shadow-glow transition-all hover:brightness-110 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-money focus-visible:ring-offset-2 focus-visible:ring-offset-ink-800"
+        className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-cyan text-base font-bold text-white shadow-glow transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-white"
       >
         {sending ? (
           <>
-            <Loader2 className="h-5 w-5 animate-spin" /> פותח וואטסאפ…
+            <Loader2 className="h-5 w-5 animate-spin" /> שולח…
           </>
         ) : (
           <>
-            <Send className="h-5 w-5" /> שליחה וקבלת הדגמה
+            <Send className="h-5 w-5" /> קבלו הדגמה אישית עכשיו
           </>
         )}
       </button>
 
-      <p className="text-center text-xs text-white/45">
-        בלחיצה תיפתח שיחת וואטסאפ עם הפרטים מוכנים — רק ללחוץ "שלח".
+      <p className="text-center text-xs text-slate-500">
+        ההדגמה ללא עלות וללא התחייבות — הפרטים יישלחו אלינו ונחזור אליכם עוד היום.
       </p>
     </form>
   );
